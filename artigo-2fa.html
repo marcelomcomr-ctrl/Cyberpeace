@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Como ativar o 2FA — CyberPeace</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #020617;
+      --surface: rgba(15,23,42,0.7);
+      --border: rgba(255,255,255,0.07);
+      --blue: #38bdf8;
+      --blue2: #3b82f6;
+      --purple: #8b5cf6;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(59,130,246,0.15), transparent 65%);
+      top: -200px; left: -200px;
+      pointer-events: none; z-index: 0;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(139,92,246,0.12), transparent 65%);
+      bottom: -200px; right: -200px;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* NAVBAR */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      padding: 12px 48px;
+      background: rgba(2,6,23,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; flex-shrink: 0;
+    }
+    .logo img { height: 36px; }
+    .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .logo-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 17px; letter-spacing: 0.06em; color: white;
+    }
+    .logo-sub { font-size: 9px; letter-spacing: 0.14em; color: var(--blue); font-weight: 500; }
+    nav { display: flex; gap: 2px; flex: 1; }
+    nav a {
+      padding: 6px 12px; color: var(--muted); text-decoration: none;
+      font-size: 14px; border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+    nav a:hover { color: white; }
+    .btn-nav {
+      background: linear-gradient(135deg, var(--blue2), var(--purple));
+      padding: 9px 22px; border-radius: 8px; border: none;
+      color: white; font-size: 14px; font-family: 'Inter', sans-serif;
+      font-weight: 500; cursor: pointer; text-decoration: none;
+      display: inline-block; transition: opacity 0.2s;
+    }
+    .btn-nav:hover { opacity: 0.85; }
+    .menu-toggle {
+      display: none; background: none;
+      border: 1px solid var(--border); color: white;
+      padding: 6px 10px; border-radius: 6px; cursor: pointer;
+    }
+    .mobile-menu {
+      display: none; flex-direction: column;
+      background: rgba(2,6,23,0.97);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px 16px; gap: 2px; z-index: 99;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a {
+      color: var(--muted); text-decoration: none;
+      padding: 10px 0; font-size: 15px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* BREADCRUMB */
+    .breadcrumb {
+      position: relative; z-index: 1;
+      padding: 20px 0 0;
+      max-width: 760px; margin: 0 auto;
+      padding-left: 24px; padding-right: 24px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted);
+    }
+    .breadcrumb a { color: var(--muted); text-decoration: none; transition: color 0.2s; }
+    .breadcrumb a:hover { color: var(--blue); }
+    .breadcrumb span { color: var(--muted); opacity: 0.4; }
+
+    /* HERO DO ARTIGO */
+    .artigo-hero {
+      position: relative; z-index: 1;
+      max-width: 760px; margin: 0 auto;
+      padding: 28px 24px 40px;
+    }
+
+    .artigo-meta {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .tag-categoria {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.1em;
+      font-family: 'Barlow Condensed', sans-serif;
+      color: var(--blue);
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.25);
+      border-radius: 4px; padding: 3px 10px;
+    }
+    .artigo-meta .data { font-size: 13px; color: var(--muted); }
+    .artigo-meta .tempo-leitura {
+      font-size: 13px; color: var(--muted);
+      display: flex; align-items: center; gap: 5px;
+    }
+
+    .artigo-hero h1 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 52px; font-weight: 800;
+      line-height: 1.05; color: white;
+      letter-spacing: 0.01em;
+      margin-bottom: 16px;
+    }
+
+    .artigo-hero .resumo {
+      font-size: 16px; color: var(--muted);
+      line-height: 1.7; margin-bottom: 28px;
+      max-width: 620px;
+    }
+
+    .autor-info {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .autor-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue2), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; color: white;
+      flex-shrink: 0;
+    }
+    .autor-nome { font-size: 14px; font-weight: 500; color: white; }
+    .autor-cargo { font-size: 12px; color: var(--muted); }
+    .share-btn {
+      margin-left: auto;
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); font-size: 13px;
+      padding: 7px 14px; border-radius: 7px; cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: color 0.2s, border-color 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .share-btn:hover { color: white; border-color: rgba(255,255,255,0.2); }
+
+    /* CORPO DO ARTIGO */
+    .artigo-layout {
+      position: relative; z-index: 1;
+      max-width: 760px; margin: 0 auto;
+      padding: 0 24px 80px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 48px;
+      align-items: start;
+    }
+
+    /* CONTEÚDO PRINCIPAL */
+    .artigo-conteudo { min-width: 0; }
+
+    /* Índice mobile */
+    .indice-mobile {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 32px;
+    }
+    .indice-titulo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 0.08em; color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .indice-lista { list-style: none; }
+    .indice-lista li { margin-bottom: 6px; }
+    .indice-lista a {
+      font-size: 13px; color: var(--muted);
+      text-decoration: none; transition: color 0.2s;
+    }
+    .indice-lista a:hover { color: var(--blue); }
+
+    /* Tipografia do artigo */
+    .artigo-conteudo h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 28px; font-weight: 800;
+      color: white; letter-spacing: 0.02em;
+      margin: 40px 0 14px;
+      padding-top: 8px;
+    }
+    .artigo-conteudo h3 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 20px; font-weight: 700;
+      color: white; margin: 28px 0 10px;
+    }
+    .artigo-conteudo p {
+      font-size: 15px; color: #cbd5e1;
+      line-height: 1.8; margin-bottom: 16px;
+    }
+    .artigo-conteudo strong { color: white; font-weight: 500; }
+
+    /* Caixa de destaque */
+    .destaque {
+      background: rgba(56,189,248,0.06);
+      border-left: 3px solid var(--blue);
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      margin: 24px 0;
+    }
+    .destaque p { margin-bottom: 0; font-size: 14px; color: var(--text); }
+
+    /* Alerta */
+    .alerta {
+      background: rgba(251,146,60,0.07);
+      border-left: 3px solid #fb923c;
+      border-radius: 0 10px 10px 0;
+      padding: 16px 20px;
+      margin: 24px 0;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .alerta-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .alerta p { margin-bottom: 0; font-size: 14px; color: #cbd5e1; }
+
+    /* Passos numerados */
+    .passos { list-style: none; margin: 20px 0 28px; }
+    .passos li {
+      display: flex; gap: 16px; align-items: flex-start;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .passos li:last-child { border-bottom: none; }
+    .passo-num {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue2), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: white;
+      flex-shrink: 0; margin-top: 2px;
+    }
+    .passo-texto { flex: 1; }
+    .passo-texto strong {
+      display: block; font-size: 15px;
+      color: white; margin-bottom: 4px;
+    }
+    .passo-texto span { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* Cards de apps */
+    .apps-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin: 20px 0;
+    }
+    .app-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex; align-items: center; gap: 12px;
+      transition: border-color 0.2s;
+    }
+    .app-card:hover { border-color: rgba(56,189,248,0.25); }
+    .app-icone {
+      width: 42px; height: 42px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+    }
+    .app-card h4 { font-size: 14px; font-weight: 500; color: white; margin-bottom: 2px; }
+    .app-card p { font-size: 12px; color: var(--muted); margin: 0; }
+    .app-recomendado {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 0.08em; color: var(--blue);
+      background: rgba(56,189,248,0.1);
+      border-radius: 3px; padding: 2px 6px;
+      margin-left: auto; align-self: flex-start;
+      flex-shrink: 0;
+    }
+
+    /* Box de dica final */
+    .dica-final {
+      background: var(--surface);
+      border: 1px solid rgba(56,189,248,0.15);
+      border-radius: 14px;
+      padding: 24px;
+      margin: 32px 0;
+    }
+    .dica-final h3 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 18px; font-weight: 700; color: white;
+      margin: 0 0 12px;
+    }
+    .checklist { list-style: none; }
+    .checklist li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 14px; color: #cbd5e1;
+      padding: 6px 0;
+    }
+    .check { color: var(--blue); font-size: 16px; flex-shrink: 0; }
+
+    /* Artigos relacionados */
+    .relacionados { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--border); }
+    .relacionados h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 22px; font-weight: 800; color: white; margin-bottom: 16px;
+    }
+    .rel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .rel-card {
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; text-decoration: none;
+      transition: border-color 0.2s, transform 0.2s;
+      display: block;
+    }
+    .rel-card:hover { border-color: rgba(56,189,248,0.2); transform: translateY(-3px); }
+    .rel-tag {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      color: var(--blue); font-family: 'Barlow Condensed', sans-serif;
+      margin-bottom: 8px; display: block;
+    }
+    .rel-card h4 { font-size: 14px; font-weight: 500; color: white; line-height: 1.5; }
+
+    /* SIDEBAR */
+    .sidebar { position: sticky; top: 80px; }
+
+    .indice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .indice .indice-titulo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.1em; color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .indice-lista { list-style: none; }
+    .indice-lista li { margin-bottom: 4px; }
+    .indice-lista a {
+      font-size: 13px; color: var(--muted);
+      text-decoration: none; padding: 4px 8px;
+      display: block; border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      border-left: 2px solid transparent;
+    }
+    .indice-lista a:hover,
+    .indice-lista a.ativo {
+      color: var(--blue);
+      background: rgba(56,189,248,0.06);
+      border-left-color: var(--blue);
+    }
+
+    .nivel-seg {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .nivel-seg .indice-titulo {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 0.1em; color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .nivel-barra {
+      height: 6px; border-radius: 3px;
+      background: rgba(255,255,255,0.08);
+      margin-bottom: 10px; overflow: hidden;
+    }
+    .nivel-fill {
+      height: 100%; border-radius: 3px;
+      background: linear-gradient(90deg, var(--blue2), var(--blue));
+      width: 0;
+      transition: width 1.2s ease 0.3s;
+    }
+    .nivel-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .nivel-valor { font-size: 20px; font-weight: 700; color: var(--blue); font-family: 'Barlow Condensed', sans-serif; }
+
+    /* FOOTER */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 24px 48px;
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .footer-logo { display: flex; align-items: center; gap: 8px; }
+    .footer-logo img { height: 28px; }
+    .footer-logo span {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800; font-size: 15px; color: white; letter-spacing: 0.06em;
+    }
+    footer p { font-size: 12px; color: var(--muted); opacity: 0.5; }
+    footer nav a { font-size: 13px; color: var(--muted); text-decoration: none; }
+    footer nav { gap: 20px; }
+
+    /* RESPONSIVIDADE */
+    @media (max-width: 900px) {
+      .artigo-layout {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .sidebar { display: none; }
+      .indice-mobile { display: block; }
+    }
+    @media (max-width: 768px) {
+      .navbar { padding: 12px 20px; gap: 16px; }
+      nav, .btn-nav { display: none; }
+      .menu-toggle { display: block; }
+      .artigo-hero h1 { font-size: 36px; }
+      .apps-grid { grid-template-columns: 1fr; }
+      .rel-grid { grid-template-columns: 1fr; }
+      footer { padding: 20px 24px; flex-direction: column; text-align: center; }
+      footer nav { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <a href="index.html" class="logo">
+      <img src="logo.png" alt="CyberPeace">
+      <div class="logo-text">
+        <span class="logo-name">CYBERPEACE</span>
+        <span class="logo-sub">VIDA ONLINE SEGURA</span>
+      </div>
+    </a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#aprender">Aprender</a>
+      <a href="index.html#proteger">Proteção</a>
+      <a href="index.html#curiosidades">Curiosidades</a>
+      <a href="index.html#blog" class="active">Blog</a>
+      <a href="index.html#sobre">Sobre</a>
+    </nav>
+    <a href="index.html#contato" class="btn-nav">Contato</a>
+    <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html" onclick="toggleMenu()">Home</a>
+    <a href="index.html#aprender" onclick="toggleMenu()">Aprender</a>
+    <a href="index.html#blog" onclick="toggleMenu()">Blog</a>
+    <a href="index.html#contato" onclick="toggleMenu()">Contato</a>
+  </div>
+
+  <!-- BREADCRUMB -->
+  <div class="breadcrumb">
+    <a href="index.html">Home</a>
+    <span>/</span>
+    <a href="#">Tutoriais</a>
+    <span>/</span>
+    <span style="color:var(--text)">Autenticação em 2 fatores</span>
+  </div>
+
+  <!-- HERO DO ARTIGO -->
+  <div class="artigo-hero">
+    <div class="artigo-meta">
+      <span class="tag-categoria">TUTORIAIS</span>
+      <span class="data">12 de Maio, 2024</span>
+      <span class="tempo-leitura">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+        5 min de leitura
+      </span>
+    </div>
+
+    <h1>Como ativar a autenticação em 2 fatores (2FA)</h1>
+
+    <p class="resumo">
+      Uma das formas mais eficazes de proteger suas contas online — mesmo que sua senha vaze, o invasor não consegue entrar sem o segundo fator. Aprenda o que é, como funciona e como ativar em poucos minutos.
+    </p>
+
+    <div class="autor-info">
+      <div class="autor-avatar">CP</div>
+      <div>
+        <div class="autor-nome">Equipe CyberPeace</div>
+        <div class="autor-cargo">Segurança Digital</div>
+      </div>
+      <button class="share-btn" onclick="navigator.share ? navigator.share({title: document.title, url: location.href}) : alert('Copie o link da barra de endereços!')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Compartilhar
+      </button>
+    </div>
+  </div>
+
+  <!-- LAYOUT ARTIGO + SIDEBAR -->
+  <div class="artigo-layout">
+    <article class="artigo-conteudo">
+
+      <!-- Índice mobile -->
+      <div class="indice-mobile">
+        <div class="indice-titulo">NESTE ARTIGO</div>
+        <ul class="indice-lista">
+          <li><a href="#o-que-e">O que é 2FA?</a></li>
+          <li><a href="#como-funciona">Como funciona?</a></li>
+          <li><a href="#aplicativos">Aplicativos recomendados</a></li>
+          <li><a href="#passo-a-passo">Passo a passo</a></li>
+          <li><a href="#dicas">Dicas importantes</a></li>
+        </ul>
+      </div>
+
+      <h2 id="o-que-e">O que é autenticação em 2 fatores?</h2>
+      <p>
+        A autenticação em dois fatores, conhecida como <strong>2FA</strong> (do inglês <em>Two-Factor Authentication</em>), é uma camada extra de segurança que exige duas formas diferentes de verificação antes de liberar o acesso a uma conta.
+      </p>
+      <p>
+        Em vez de depender apenas da sua senha, o 2FA exige que você prove sua identidade de uma segunda forma — geralmente um código temporário que muda a cada 30 segundos.
+      </p>
+
+      <div class="destaque">
+        <p>💡 <strong>Em resumo:</strong> mesmo que alguém descubra sua senha, não consegue acessar sua conta sem o segundo fator. É como ter duas fechaduras com chaves diferentes.</p>
+      </div>
+
+      <h2 id="como-funciona">Como funciona na prática?</h2>
+      <p>
+        O processo é simples: você entra com seu e-mail e senha normalmente. Em seguida, o site pede um <strong>código de 6 dígitos</strong> gerado pelo seu celular. Sem esse código, o acesso é bloqueado — mesmo com a senha correta.
+      </p>
+      <p>
+        Esses códigos são gerados por um algoritmo chamado <strong>TOTP</strong> (Time-based One-Time Password) e expiram em 30 segundos, tornando-os praticamente impossíveis de reutilizar.
+      </p>
+
+      <div class="alerta">
+        <div class="alerta-icon">⚠️</div>
+        <p><strong style="color:white">Evite o 2FA por SMS.</strong> Códigos enviados por mensagem de texto são vulneráveis a ataques de SIM swap, onde criminosos clonam seu número. Prefira sempre um aplicativo autenticador.</p>
+      </div>
+
+      <h2 id="aplicativos">Aplicativos recomendados</h2>
+      <p>Você precisa de um app autenticador no celular. Veja as opções:</p>
+
+      <div class="apps-grid">
+        <div class="app-card">
+          <div class="app-icone" style="background:rgba(56,189,248,0.1);">🔐</div>
+          <div>
+            <h4>Google Authenticator</h4>
+            <p>Simples, gratuito, sem conta necessária</p>
+          </div>
+          <span class="app-recomendado">POPULAR</span>
+        </div>
+        <div class="app-card">
+          <div class="app-icone" style="background:rgba(139,92,246,0.1);">🛡️</div>
+          <div>
+            <h4>Authy</h4>
+            <p>Backup na nuvem, multi-dispositivo</p>
+          </div>
+          <span class="app-recomendado">RECOMENDADO</span>
+        </div>
+        <div class="app-card">
+          <div class="app-icone" style="background:rgba(59,130,246,0.1);">🔑</div>
+          <div>
+            <h4>Microsoft Authenticator</h4>
+            <p>Integra com contas Microsoft</p>
+          </div>
+        </div>
+        <div class="app-card">
+          <div class="app-icone" style="background:rgba(248,113,113,0.1);">🔒</div>
+          <div>
+            <h4>Bitwarden Authenticator</h4>
+            <p>Open source, integra com gerenciador</p>
+          </div>
+        </div>
+      </div>
+
+      <h2 id="passo-a-passo">Passo a passo para ativar</h2>
+      <p>O processo é praticamente igual em qualquer serviço (Gmail, Instagram, GitHub, etc.). Veja como fazer:</p>
+
+      <ol class="passos">
+        <li>
+          <div class="passo-num">1</div>
+          <div class="passo-texto">
+            <strong>Instale o aplicativo autenticador</strong>
+            <span>Baixe o Google Authenticator ou Authy na App Store ou Google Play. É gratuito e leva menos de 1 minuto.</span>
+          </div>
+        </li>
+        <li>
+          <div class="passo-num">2</div>
+          <div class="passo-texto">
+            <strong>Acesse as configurações da sua conta</strong>
+            <span>No Gmail: clique na sua foto → Gerenciar conta → Segurança → Verificação em duas etapas. Em outros serviços, procure por "Segurança" ou "Autenticação".</span>
+          </div>
+        </li>
+        <li>
+          <div class="passo-num">3</div>
+          <div class="passo-texto">
+            <strong>Escolha "App autenticador"</strong>
+            <span>O site vai mostrar um QR Code na tela. Não feche essa página ainda.</span>
+          </div>
+        </li>
+        <li>
+          <div class="passo-num">4</div>
+          <div class="passo-texto">
+            <strong>Escaneie o QR Code com o app</strong>
+            <span>Abra o aplicativo autenticador, toque em "+" ou "Adicionar conta" e aponte a câmera para o QR Code na tela.</span>
+          </div>
+        </li>
+        <li>
+          <div class="passo-num">5</div>
+          <div class="passo-texto">
+            <strong>Digite o código gerado para confirmar</strong>
+            <span>O app vai mostrar um código de 6 dígitos. Digite esse código no site para confirmar que a configuração funcionou.</span>
+          </div>
+        </li>
+        <li>
+          <div class="passo-num">6</div>
+          <div class="passo-texto">
+            <strong>Salve os códigos de recuperação</strong>
+            <span>O site vai oferecer códigos de backup. Guarde-os em lugar seguro — eles são sua saída caso perca o celular.</span>
+          </div>
+        </li>
+      </ol>
+
+      <h2 id="dicas">Dicas importantes</h2>
+
+      <div class="dica-final">
+        <h3>✅ Boas práticas com 2FA</h3>
+        <ul class="checklist">
+          <li><span class="check">◆</span> Ative o 2FA em todas as contas importantes: e-mail, banco, redes sociais</li>
+          <li><span class="check">◆</span> Use o Authy se quiser backup — ele salva suas contas mesmo se trocar de celular</li>
+          <li><span class="check">◆</span> Guarde os códigos de recuperação em papel ou gerenciador de senhas</li>
+          <li><span class="check">◆</span> Nunca compartilhe um código 2FA com ninguém — nenhuma empresa legítima vai pedir</li>
+          <li><span class="check">◆</span> Se perder o celular, use os códigos de recuperação para recuperar o acesso</li>
+        </ul>
+      </div>
+
+      <p>
+        Com o 2FA ativado, sua conta fica protegida mesmo no pior cenário — onde sua senha já foi comprometida em um vazamento de dados. É uma das medidas de segurança com melhor custo-benefício que existe.
+      </p>
+
+      <!-- Artigos relacionados -->
+      <div class="relacionados">
+        <h2>Leia também</h2>
+        <div class="rel-grid">
+          <a href="#" class="rel-card">
+            <span class="rel-tag">DICAS</span>
+            <h4>Senhas fortes: o guia completo para criar e gerenciar</h4>
+          </a>
+          <a href="#" class="rel-card">
+            <span class="rel-tag">GOLPES</span>
+            <h4>O que é phishing e como identificar e-mails falsos</h4>
+          </a>
+          <a href="#" class="rel-card">
+            <span class="rel-tag">FERRAMENTAS</span>
+            <h4>Os melhores gerenciadores de senhas em 2024</h4>
+          </a>
+          <a href="#" class="rel-card">
+            <span class="rel-tag">PRIVACIDADE</span>
+            <h4>Como verificar se sua senha foi vazada na internet</h4>
+          </a>
+        </div>
+      </div>
+
+    </article>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="indice">
+        <div class="indice-titulo">NESTE ARTIGO</div>
+        <ul class="indice-lista" id="indice">
+          <li><a href="#o-que-e">O que é 2FA?</a></li>
+          <li><a href="#como-funciona">Como funciona?</a></li>
+          <li><a href="#aplicativos">Aplicativos recomendados</a></li>
+          <li><a href="#passo-a-passo">Passo a passo</a></li>
+          <li><a href="#dicas">Dicas importantes</a></li>
+        </ul>
+      </div>
+
+      <div class="nivel-seg">
+        <div class="indice-titulo">DIFICULDADE</div>
+        <div class="nivel-label">Iniciante</div>
+        <div class="nivel-barra"><div class="nivel-fill" id="nivelFill" style="width:0%"></div></div>
+        <div class="nivel-valor">Fácil</div>
+        <div style="height:16px;"></div>
+        <div class="indice-titulo">TEMPO ESTIMADO</div>
+        <div class="nivel-valor" style="font-size:16px;color:var(--text)">~5 minutos</div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">
+      <img src="logo.png" alt="CyberPeace">
+      <span>CYBERPEACE</span>
+    </div>
+    <p>© 2024 CyberPeace — Vida Online Segura</p>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#blog">Blog</a>
+      <a href="index.html#contato">Contato</a>
+    </nav>
+  </footer>
+
+  <script>
+    function toggleMenu() {
+      document.getElementById('mobileMenu').classList.toggle('open');
+    }
+
+    // Anima barra de dificuldade
+    setTimeout(() => {
+      document.getElementById('nivelFill').style.width = '28%';
+    }, 500);
+
+    // Índice ativo no scroll
+    const headings = document.querySelectorAll('article h2[id]');
+    const links = document.querySelectorAll('#indice a');
+
+    const indiceObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          links.forEach(l => l.classList.remove('ativo'));
+          const ativo = document.querySelector(`#indice a[href="#${entry.target.id}"]`);
+          if (ativo) ativo.classList.add('ativo');
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+
+    headings.forEach(h => indiceObserver.observe(h));
+  </script>
+</body>
+</html>
